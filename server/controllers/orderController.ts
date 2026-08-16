@@ -3,7 +3,6 @@
 import { Request, Response } from "express";
 import { prisma } from "../config/prisma.js";
 import { Record } from "@prisma/client/runtime/client";
-import { timeStamp } from "node:console";
 import { inngest } from "../inngest/index.js";
 
 // POST /api/ orders
@@ -15,11 +14,11 @@ export const createOrder = async (req: Request, res: Response)=>{
         return res.status(400).json({message: "No order items"})
     }
     //Look up actual prices from database
-    const productIds = items.map((i: any)=> i.products);
+    const productIds = items.map((i: any)=> i.product);
     const products = await prisma.product.findMany({where: {id: {in: productIds}}})
     const productMap: Record<string, (typeof products)[0]> = {}
 
-    products.foreach((p: any)=>(productMap[p.id] = p))
+    products.forEach((p: any)=>(productMap[p.id] = p))
 
     //check if product is in stock
     for(const item of items){
@@ -36,7 +35,7 @@ export const createOrder = async (req: Request, res: Response)=>{
             name: dbProduct.name,
             image: dbProduct.image,
             price: dbProduct.price,
-            quantity: dbProduct.quantity,
+            quantity: item.quantity,
             unit: dbProduct.unit,
         }
     })
@@ -68,7 +67,9 @@ export const createOrder = async (req: Request, res: Response)=>{
     for(const item of orderItems){
         await prisma.product.update({
             where: {id: item.product},
-            data:{stock: {decrement:item.q}}
+            data:{
+                stock: {
+                    decrement:item.quantity}}
         })
     }
     //send stock update event for each product in order
