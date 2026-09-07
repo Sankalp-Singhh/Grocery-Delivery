@@ -1,9 +1,8 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCart } from '../context/CartContext';
-import { dummyAddressData } from '../assets/assets';
 import type { Address } from '../types';
-import { ArrowLeft, CheckIcon, ChevronsRightIcon, CreditCardIcon, Currency, Key, MapPinIcon } from 'lucide-react';
+import { ArrowLeft, CheckIcon, ChevronsRightIcon, CreditCardIcon, MapPinIcon } from 'lucide-react';
 import CheckoutAddress from '../components/Checkout/CheckoutAddress';
 import CheckoutPayment from '../components/Checkout/CheckoutPayment';
 import CheckoutReview from '../components/Checkout/CheckoutReview';
@@ -47,34 +46,39 @@ const steps: {key: string; label: string; icon: typeof MapPinIcon}[] = [
 
 const handlePlaceOrder = async () => {
   setLoading(true)
-  try{
-    const orderData = {
-      items: items.map((item)=>({
-        productId: item.product.id,
-        quantity: item.quantity
-      })),
-      ShippingAddress: address,
-      paymentMethod: paymentMethod,
-      total: total
-    }
-    const {data} = await api.post('/orders', orderData)
-    console.log(data)
+  try {
+const orderData = {
+  items: items.map(item => ({
+    productId: item.product?.id,   // ✅ safe access
+    quantity: item.quantity
+  })).filter(i => i.productId),    // ✅ filter out undefined
+  shippingAddress: address,        // ✅ lowercase key
+  paymentMethod,
+  total
+}
 
-    if(data.url){
+
+    console.log("🛒 Order payload:", orderData)
+
+    const { data } = await api.post('/orders', orderData)
+
+    if (data.url) {
       window.location.href = data.url
-      return;
+      return
     }
+
     clearCart()
     toast.success("Order placed successfully")
-    navigate(`/orders/${data.orderId}`)
-  }catch(error :any){
-    console.error(error)
-    toast.error(error.response?.data?.message || error.message);
-  }finally{
-    setLoading(false);
-    scrollTo(0,0);
+    navigate(`/orders/${data.orderId}`)  // ✅ redirect with orderId
+  } catch (error: any) {
+    console.error("❌ Error placing order:", error)
+    toast.error(error.response?.data?.message || error.message)
+  } finally {
+    setLoading(false)
+    scrollTo(0, 0)
   }
 }
+
 
 //Populate address from users default address
 useState(()=> {

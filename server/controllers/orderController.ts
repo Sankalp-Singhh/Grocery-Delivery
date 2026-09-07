@@ -14,11 +14,11 @@ export const createOrder = async (req: Request, res: Response)=>{
         return res.status(400).json({message: "No order items"})
     }
     //Look up actual prices from database
-    const productIds = items.map((i: any)=> i.product);
-    const products = await prisma.product.findMany({where: {id: {in: productIds}}})
-    const productMap: Record<string, (typeof products)[0]> = {}
+const productIds = items.map((i: any) => i.productId).filter(Boolean)  // ✅ use productId
+const products = await prisma.product.findMany({ where: { id: { in: productIds } } })
 
-    products.forEach((p: any)=>(productMap[p.id] = p))
+const productMap: Record<string, (typeof products)[0]> = {}
+products.forEach((p: any) => (productMap[p.id] = p))
 
     //check if product is in stock
     for(const item of items){
