@@ -27,42 +27,67 @@ const AddressForm = ({resetForm,handleSubmit,form,setForm,editingId} : any) => {
             {/**Form Input Fields */}
             <div className='space-y-4'>
                 <label className='block text-sm font-medium text-app-green mb-1.5'>Label</label>
-                <input type="text" placeholder='Home, Work, Etc.' required className='w-full px4 py-2.5
-                text-sm rounded-xl border-app-border focus:border-app-green outline-none' value={form.label} 
-                onChange={(e)=> setForm({...form,label: e.target.value})} />
+               <input
+                  type="text"
+                  placeholder="Home, Work, Etc."
+                  required
+                  className="w-full px4 py-2.5 text-sm rounded-xl border-app-border focus:border-app-green outline-none"
+                  value={form.label ?? ""}
+                  onChange={(e) => setForm({ ...form, label: e.target.value })}
+                />
             </div>
             <div className='space-y-4'>
                 <label className='block text-sm font-medium text-app-green mb-1.5'>Street Address</label>
-                <input type="text" required className='w-full px4 py-2.5
-                text-sm rounded-xl border-app-border focus:border-app-green outline-none' value={form.address} 
-                onChange={(e)=> setForm({...form,address: e.target.value})} />
+                <input
+                  type="text"
+                  required
+                  className="w-full px4 py-2.5 text-sm rounded-xl border-app-border focus:border-app-green outline-none"
+                  value={form.address ?? ""}
+                  onChange={(e) => setForm({ ...form, address: e.target.value })}
+                />
             </div>
 
             <div className='grid grid-cols-2 gap-3'>
               <div>
                 <label className='block text-sm font-medium text-app-green mb-1.5'>City</label>
-                <input type="text" required className='w-full px4 py-2.5
-                text-sm rounded-xl border-app-border focus:border-app-green outline-none' value={form.city} 
-                onChange={(e)=> setForm({...form, city: e.target.value})} />
+                <input
+                  type="text"
+                  required
+                  className="w-full px4 py-2.5 text-sm rounded-xl border-app-border focus:border-app-green outline-none"
+                  value={form.city ?? ""}
+                  onChange={(e) => setForm({ ...form, city: e.target.value })}
+                />
               </div>
               <div>
                 <label className='block text-sm font-medium text-app-green mb-1.5'>State</label>
-                <input type="text" required className='w-full px4 py-2.5
-                text-sm rounded-xl border-app-border focus:border-app-green outline-none' value={form.State} 
-                onChange={(e)=> setForm({...form, State: e.target.value})} />
+                <input
+                  type="text"
+                  required
+                  className="w-full px4 py-2.5 text-sm rounded-xl border-app-border focus:border-app-green outline-none"
+                  value={form.state ?? ""}   // ✅ lowercase
+                  onChange={(e) => setForm({ ...form, state: e.target.value })} // ✅ lowercase
+                />
               </div>
             </div>
 
             <div className='grid grid-cols-2 gap-3'>
               <div>
                 <label className='block text-sm font-medium text-app-green mb-1.5'>ZIP Code</label>
-                <input type="text" required className='w-full px4 py-2.5
-                text-sm rounded-xl border-app-border focus:border-app-green outline-none' value={form.zip} 
-                onChange={(e)=> setForm({...form, zip: e.target.value})} />
+                <input
+                  type="text"
+                  required
+                  className="w-full px4 py-2.5 text-sm rounded-xl border-app-border focus:border-app-green outline-none"
+                  value={form.zip ?? ""}
+                  onChange={(e) => setForm({ ...form, zip: e.target.value })}
+                />
               </div>
               <div className='flex items-end pb-1'>
                 <label className='flex items-center gap-2 cursor-pointer'>
-                <input type="checkbox" checked ={form.isDefault} onChange={(e)=>setForm({...form, isDefault: e.target.checked})} />
+                <input
+                  type="checkbox"
+                  checked={form.isDefault ?? false}
+                  onChange={(e) => setForm({ ...form, isDefault: e.target.checked })}
+                />                
                 <span className='text-sm text-app-text'>Set as Default</span>
                 </label>
                 
@@ -70,7 +95,8 @@ const AddressForm = ({resetForm,handleSubmit,form,setForm,editingId} : any) => {
              
             </div>
             {/**Submit Button */}
-            <button type='submit' className='mt-6 w-full py-3 bg-app-green text-white font-semibold rounded-xl
+            <button 
+            type='submit' className='mt-6 w-full py-3 bg-app-green text-white font-semibold rounded-xl
             hover:bg-app-green-light transition-colors'>
               {editingId ? "Update Address" : "Save Address"}
             </button>

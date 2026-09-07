@@ -99,19 +99,52 @@ export const updateAddress = async(req: Request, res: Response) =>{
     res.json({addresses})
 }
 
-//Delete address
-//DELETE /api/addresses/:id
-export const deleteAddress = async(req: Request, res: Response) =>{
+
+// Delete address
+// DELETE /api/addresses/:id
+export const deleteAddress = async (req: Request, res: Response) => {
     try {
+        const addressId = String(req.params.id);
+
+        // Check if the address exists and belongs to the logged-in user
+        const address = await prisma.address.findFirst({
+            where: {
+                id: addressId,
+                userId: req.user!.id,
+            },
+        });
+
+        if (!address) {
+            return res.status(404).json({
+                message: "Address not found",
+            });
+        }
+
+        // Delete the address
         await prisma.address.delete({
-            where: {id: req.params.id as string}
-        })
-    } catch (err :any) {
-        console.log(err.message)
+            where: {
+                id: addressId,
+            },
+        });
+
+        // Get remaining addresses
+        const addresses = await prisma.address.findMany({
+            where: {
+                userId: req.user!.id,
+            },
+            orderBy: {
+                createdAt: "asc",
+            },
+        });
+
+        res.json({ addresses });
+
+    } catch (error: any) {
+        console.error("❌ Error deleting address:", error);
+
+        res.status(500).json({
+            message: error.message || "Failed to delete address",
+        });
     }
-    const addresses = await prisma.address.findMany({
-        where: {userId: req.user!.id},
-        orderBy: {createdAt: "asc"}
-    })
-    res.json({addresses})
-}
+};
+

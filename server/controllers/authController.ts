@@ -46,30 +46,33 @@ export const register = async(req:Request, res: Response) =>{
 }
 
 //Login
-//POST/ api/auth/register
-export const login = async(req:Request, res: Response) =>{
-    const {email,password} = req.body;
+//POST/ api/auth/login
+export const login = async (req: Request, res: Response) => {
+  const { email, password } = req.body;
 
-    if(!email || !password){
-        return res.status(400).json({message:"Please provide email and Password"})
-    }
-    const user = await prisma.user.findUnique({where:{email:email.toLowerCase()}, include: {addresses:true}})
+  if (!email || !password) {
+    return res.status(400).json({ message: "Please provide email and password" });
+  }
 
-    if (!user){
-        return res.status(400).json({message:"Invalid Email or Password"})
-    }
+  const user = await prisma.user.findUnique({
+    where: { email: email.toLowerCase() },
+    include: { addresses: true },
+  });
 
-    const isMatch = await bcrypt.compare(password, user.password)
-    if(isMatch){
-        return res.status(401).json({message:"Invalid email or password"})
-    }
+  if (!user) {
+    return res.status(400).json({ message: "Invalid email or password" });
+  }
 
-    const token = generateToken(user.id)
-    
-    const userData: any ={...user};
-    delete userData.password;
-    userData.isAdmin = getAdminStatus(userData.email)
+  const isMatch = await bcrypt.compare(password, user.password);
+  if (!isMatch) {
+    return res.status(401).json({ message: "Invalid email or password" });
+  }
 
-    res.json({user:userData, token})
+  const token = generateToken(user.id);
 
-}
+  const userData: any = { ...user };
+  delete userData.password;
+  userData.isAdmin = getAdminStatus(userData.email);
+
+  res.json({ user: userData, token });
+};

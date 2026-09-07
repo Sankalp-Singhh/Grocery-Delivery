@@ -1,12 +1,16 @@
 import React, { useEffect, useState } from 'react'
 import type { Address } from '../types'
-import { dummyAddressData } from '../assets/assets'
 import { MapPinIcon, PlusIcon } from 'lucide-react'
 import Loading from '../components/Loading'
 import AddressCard from '../components/OrderTracking/AddressCard'
 import AddressForm from '../components/AddressForm'
+import { useAuth } from '../context/AuthContext'
+import api from '../config/api'
+import { toast } from 'react-hot-toast'
 
 const Addresses = () => {
+
+  const {updateUser} = useAuth()
 
 const [addresses, setAddresses] = useState<Address[]>([])
 const [loading, setLoading] = useState(true)
@@ -25,24 +29,119 @@ const resetForm = ()=>{
   setEditingId(null)
 }
 
-const handleSubmit = async (e:React.SubmitEvent) => {
-  e.preventDefault()
-}
+const getLocation = (retries = 3): Promise<{ lat: number; lng: number }> => {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error("Geolocation is not supported"));
+      return;
+    }
+
+    const attempt = (remainingRetries: number) => {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          resolve({
+            lat: position.coords.latitude,
+            lng: position.coords.longitude,
+          });
+        },
+        (error) => {
+          if (remainingRetries > 0) {
+            setTimeout(() => {
+              attempt(remainingRetries - 1);
+            }, 1000);
+          } else {
+            reject(new Error(error.message || "Unable to retrieve location"));
+          }
+        },
+        {
+          enableHighAccuracy: false,
+          timeout: 15000,
+          maximumAge: 60000,
+        }
+      );
+    };
+
+    attempt(retries);
+  });
+};
+
+
+const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+  e.preventDefault();
+
+  console.log("🔥 ADDRESS FORM SUBMITTED");
+
+  try {
+    const coords = await getLocation().catch(() => ({
+      lat: 0,
+      lng: 0,
+    }));
+
+    console.log("📍 Coordinates:", coords);
+
+    const payload = {
+      ...form,
+      ...coords,
+    };
+
+    console.log("📦 Address payload:", payload);
+
+    if (editingId) {
+      const { data } = await api.put(
+        `/addresses/${editingId}`,
+        payload
+      );
+
+      setAddresses(data.addresses);
+      updateUser({ addresses: data.addresses });
+
+      toast.success("Address updated successfully");
+    } else {
+      const { data } = await api.post(
+        "/addresses",
+        payload
+      );
+
+      setAddresses(data.addresses);
+      updateUser({ addresses: data.addresses });
+
+      toast.success("Address added successfully");
+    }
+
+    resetForm();
+  } catch (error: any) {
+    console.error("❌ Error saving address:", error);
+
+    toast.error(
+      error.response?.data?.message ||
+      error.message ||
+      "An error occurred while saving the address"
+    );
+  }
+};
+
 
 const onEditHandler = (add:Address) =>{
-  setForm({label: add.label, 
-          address:add.address,
-          city:add.city,
-          state: add.state,
-          zip: add.zip,
-          isDefault: add.isDefault
-        })
-        setEditingId(add._id)
+  setForm({
+  label: add.label || "",
+  address: add.address || "",
+  city: add.city || "",
+  state: add.state || "",
+  zip: add.zip || "",
+  isDefault: add.isDefault ?? false
+})
+
+        setEditingId(add.id)
         setShowForm(true)
 }
 useEffect(()=>{
-  setAddresses(dummyAddressData)
-  setTimeout(()=>setLoading(false),1000)
+  api.get("/addresses").then(({data})=> {
+    setAddresses(data.addresses)
+  }).catch((error : any)=> {
+    toast.error(error.response?.data?.message || error.message || "An error occurred while fetching addresses")
+  }).finally(()=>{
+    setLoading(false)
+  })
 },[])
 
   return (
@@ -76,7 +175,7 @@ useEffect(()=>{
           <div className='space-y-4'>
             {
               addresses.map((addr)=>(
-                <AddressCard key={addr._id} addr={addr} onEditHandler={onEditHandler} setAddresses={setAddresses}/>
+                <AddressCard key={addr.id} addr={addr} onEditHandler={onEditHandler} setAddresses={setAddresses}/>
               ))
             }
           </div>
