@@ -71,7 +71,7 @@ const orderData = {
     toast.success("Order placed successfully")
     navigate(`/orders/${data.orderId}`)  // ✅ redirect with orderId
   } catch (error: any) {
-    console.error("❌ Error placing order:", error)
+    console.error(" Error placing order:", error)
     toast.error(error.response?.data?.message || error.message)
   } finally {
     setLoading(false)

@@ -54,7 +54,7 @@ app.use(
 // Error handler
 app.use(
   (error: any, req: Request, res: Response, next: NextFunction) => {
-    console.error("❌ Server Error:", error);
+    console.error(" Server Error:", error);
 
     res.status(500).json({
       message: error.message || "Internal server error",
