@@ -1,46 +1,74 @@
 import "dotenv/config";
-import express, { NextFunction, Request, Response } from 'express';
+import express, { NextFunction, Request, Response } from "express";
 import cors from "cors";
+
 import authRouter from "./routes/authRoutes.js";
 import productRouter from "./routes/productRoutes.js";
 import uploadRouter from "./routes/uploadRoutes.js";
 import orderRouter from "./routes/orderRoutes.js";
-import { serve } from "inngest/express";
-import { inngest, functions } from "./inngest/index.js"
 import addressRouter from "./routes/addressRoutes.js";
 import adminRouter from "./routes/adminRoutes.js";
 import deliveryPartnerRouter from "./routes/deliveryPartnerRoutes.js";
 
+import { serve } from "inngest/express";
+import { inngest, functions } from "./inngest/index.js";
+
 const app = express();
 
 // Middleware
-app.use(cors({
-  origin: "*",
-  methods: ["GET", "POST", "PUT", "DELETE"]
-}))
+app.use(
+  cors({
+    origin: "*",
+    methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+  })
+);
+
 app.use(express.json());
 
-const port = process.env.PORT || 5000;
-
-app.get('/', (req: Request, res: Response) => {
-    res.send('Server is Live!');
+// Health check
+app.get("/", (req: Request, res: Response) => {
+  res.json({
+    success: true,
+    message: "Server is Live!",
+  });
 });
-app.use('/api/auth', authRouter)
-app.use('/api/products', productRouter)
-app.use('/api/upload', uploadRouter)
-app.use('/api/orders', orderRouter)
-app.use("/api/inngest", serve({ client: inngest, functions }));
-app.use("/api/addresses", addressRouter)
-app.use("/api/admin", adminRouter)
-app.use('/api/delivery',deliveryPartnerRouter)
 
+// Routes
+app.use("/api/auth", authRouter);
+app.use("/api/product", productRouter);
+app.use("/api/upload", uploadRouter);
+app.use("/api/orders", orderRouter);
+app.use("/api/addresses", addressRouter);
+app.use("/api/admin", adminRouter);
+app.use("/api/delivery", deliveryPartnerRouter);
 
-//error handling
-app.use((error: any, req: Request, res: Response,next: NextFunction)=>{
-    console.error(error)
-    res.status(500).json({message: error.message})
-})
+// Inngest
+app.use(
+  "/api/inngest",
+  serve({
+    client: inngest,
+    functions,
+  })
+);
 
-app.listen(port, () => {
+// Error handler
+app.use(
+  (error: any, req: Request, res: Response, next: NextFunction) => {
+    console.error("❌ Server Error:", error);
+
+    res.status(500).json({
+      message: error.message || "Internal server error",
+    });
+  }
+);
+
+export default app;
+
+// Only listen locally
+if (process.env.NODE_ENV !== "production") {
+  const port = process.env.PORT || 5000;
+
+  app.listen(port, () => {
     console.log(`Server is running at http://localhost:${port}`);
-});
+  });
+}

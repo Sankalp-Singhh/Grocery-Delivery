@@ -8,6 +8,7 @@ export interface User {
     isAdmin?: boolean;
     createdAt: string;
     updatedAt: string;
+    token?: string; // Optional token for authentication
 }
 
 export interface Address {

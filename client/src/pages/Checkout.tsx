@@ -49,10 +49,10 @@ const handlePlaceOrder = async () => {
   try {
 const orderData = {
   items: items.map(item => ({
-    productId: item.product?.id,   // ✅ safe access
+    productId: item.product?.id,   
     quantity: item.quantity
-  })).filter(i => i.productId),    // ✅ filter out undefined
-  shippingAddress: address,        // ✅ lowercase key
+  })).filter(i => i.productId),   
+  shippingAddress: address,       
   paymentMethod,
   total
 }
