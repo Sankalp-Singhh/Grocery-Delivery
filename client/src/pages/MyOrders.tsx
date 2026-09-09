@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useCart } from "../context/CartContext";
-import { dummyDashboardOrdersData, statusColors } from "../assets/assets";
+import { statusColors } from "../assets/assets";
 import type { Order } from "../types";
 import Loading from "../components/Loading";
 import { CalendarIcon, ChevronRightIcon, PackageIcon } from "lucide-react";
-import { divIcon } from "leaflet";
+import api from "../config/api";
+import { toast } from "react-hot-toast/headless";
 
 const MyOrders = () => {
 
@@ -20,8 +21,16 @@ const MyOrders = () => {
   const{clearCart} =useCart()
 
   const fetchOrders = async ()=>{
-    setOrders(dummyDashboardOrdersData as any)
+   setLoading(true)
+   try{
+    const params = activeTab !== "all" ? `?status=${activeTab}` : "";
+    const { data } = await api.get(`/orders${params}`);
+    setOrders(data.orders)
+  } catch (error: any) {
+    toast.error(error.response?.data?.message || error?.message);
+  } finally {
     setLoading(false)
+  }
   }
 
   useEffect(()=> {

@@ -117,9 +117,15 @@ export const assignDeliveryPartnerToOrder = async (req: Request, res: Response) 
         })
     }
 
-    await prisma.order.update({
-        where: {id: req.params.id as string},
-        data: {deliveryPartnerId: partner!.id,deliveryOTP: otp, status, statusHistory: history}
-    })
+await prisma.order.update({
+  where: { id: req.params.id as string },
+  data: {
+    deliveryPartnerId: partner!.id,
+    deliveryOtp: otp,   // ✅ correct casing
+    status,
+    statusHistory: history
+  }
+})
+
     res.json({order})
 }

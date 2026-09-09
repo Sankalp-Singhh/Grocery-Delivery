@@ -59,10 +59,13 @@ export const getMyDeliveries = async (req: Request, res: Response) => {
     }
 
     const orders = await prisma.order.findMany({ 
-        where,
-        include: {user:{select:{name:true,email:true,phone:true}}, 
-        orderBy: { createdAt: "desc" }}
-    })
+    where,
+    orderBy: { createdAt: "desc" },   // ✅ correct position
+    include: {
+        user: { select: { name: true, email: true, phone: true } }
+    }
+})
+
     res.json(orders);
 }
 
