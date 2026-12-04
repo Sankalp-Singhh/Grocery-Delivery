@@ -71,25 +71,58 @@ export const createDeliveryPartner = async (req: Request, res: Response) => {
     res.status(201).json({partner})
 }
 
-//Updaate delivery partner profile
+// Update delivery partner profile
 export const updateDeliveryPartner = async (req: Request, res: Response) => {
-    const {name, vehicleType, phone, isActive} = req.body;
-    const data:any = {};
-    if(name) data.name = name;
-    if(phone) data.phone = phone;
-    if(vehicleType) data.vehicleType = vehicleType;
-    if(isActive) data.isActive = isActive;
+    const { name, vehicleType, phone, isActive } = req.body;
+
+    const data: {
+        name?: string;
+        vehicleType?: string;
+        phone?: string;
+        isActive?: boolean;
+    } = {};
+
+    if (name !== undefined) data.name = name;
+    if (phone !== undefined) data.phone = phone;
+    if (vehicleType !== undefined) data.vehicleType = vehicleType;
+
+    if (typeof isActive === "boolean") {
+        data.isActive = isActive;
+    }
+
+    if (Object.keys(data).length === 0) {
+        res.status(400).json({ message: "No fields provided for update" });
+        return;
+    }
 
     try {
         const partner = await prisma.deliveryPartner.update({
-            where: {id: req.params.id as string},
-            data
-        })
-        res.json({partner})
+            where: { id: req.params.id as string },
+            data,
+            select: {
+                id: true,
+                name: true,
+                email: true,
+                phone: true,
+                vehicleType: true,
+                isActive: true,
+                createdAt: true
+            }
+        });
+
+        res.json({
+            message: "Delivery partner updated successfully",
+            partner
+        });
+
     } catch (error) {
-        res.status(404).json({message: "Delivery partner not found"})
+        console.error("Update delivery partner error:", error);
+
+        res.status(404).json({
+            message: "Delivery partner not found or update failed"
+        });
     }
-}
+};
 
 //assign delivery partner to order
 export const assignDeliveryPartnerToOrder = async (req: Request, res: Response) => {

@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { PlusIcon, XIcon, TruckIcon, PhoneIcon, MailIcon } from "lucide-react";
 import type { DeliveryPartner } from "../../types";
 import Loading from "../../components/Loading";
-import { dummyDeliveryPartnerData } from "../../assets/assets";
+import api from "../../config/api";
+import { toast } from "react-hot-toast/headless";
 
 export default function AdminDeliveryPartners() {
     const [partners, setPartners] = useState<DeliveryPartner[]>([]);
@@ -11,10 +12,27 @@ export default function AdminDeliveryPartners() {
     const [saving, setSaving] = useState(false);
     const [form, setForm] = useState({ name: "", email: "", password: "", phone: "", vehicleType: "bike" });
 
-    const fetchPartners = async () => {
-        setPartners(dummyDeliveryPartnerData as any)
-        setTimeout(() => setLoading(false), 1000)
-    };
+const fetchPartners = async () => {
+    try {
+        const { data } = await api.get("/admin/delivery-partners");
+
+        console.log("Delivery partners API response:", data);
+
+        setPartners(
+            Array.isArray(data)
+                ? data
+                : Array.isArray(data.partners)
+                    ? data.partners
+                    : []
+        );
+    } catch (error: any) {
+        console.error("Fetch partners error:", error);
+        toast.error(error?.response?.data?.message || "Failed to fetch delivery partners");
+        setPartners([]);
+    } finally {
+        setLoading(false);
+    }
+};
 
     useEffect(() => {
         fetchPartners();
@@ -22,11 +40,29 @@ export default function AdminDeliveryPartners() {
 
     const handleSubmit = async (e: React.SubmitEvent) => {
         e.preventDefault();
+        setSaving(true);
+        try {
+            await api.post("/admin/delivery-partners", form);
+            toast.success("Delivery partner created successfully");
+            setShowForm(false);
+            setForm({ name: "", email: "", password: "", phone: "", vehicleType: "bike" });
+            fetchPartners(); // Refresh the list of partners after adding a new one
+        } catch (error: any) {
+            toast.error(error?.response?.data?.message || "Failed to create delivery partner");
+        } finally {
+            setSaving(false);
+        }
 
     };
 
     const toggleActive = async (id: string, isActive: boolean) => {
-        console.log(id, isActive);
+        try { 
+            await api.put(`/admin/delivery-partners/${id}`, { isActive: !isActive });
+            toast.success(`Delivery partner ${!isActive ? "activated" : "deactivated"} successfully`);
+            fetchPartners(); // Refresh the list of partners after updating status
+        } catch (error: any) {
+            toast.error(error?.response?.data?.message || "Failed to update partner status");
+        }
     };
 
     if (loading) return <Loading />;
