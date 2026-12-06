@@ -25,59 +25,73 @@ const OrderTracking = () => {
     lng: number;
   } | null>(null);
 
-  useEffect(() => {
-    api.get(`/orders/${id}`).then((res)=> setOrder(res.data.order)).catch(()=>navigate("/orders")).finally(()=> setLoading(false))
 
-    //live location after every 10 seconds
-    useEffect(() => {
-      if(!order || ["delivered", "cancelled"].includes(order.status)) return;
-      const fetchLocation = async() =>{
-        try{
-          const {data} = await api.get(`/orders/${id}/location`)
-          if (data.liveLocation?.lat && data.liveLocation?.lng) {
-            setLiveLocation({
-              lat: data.liveLocation.lat,
-              lng: data.liveLocation.lng,
-            })
-          }
-          //Also update order status if changed
-          if(data.status && data.status !== order.status){
-            setOrder((prevOrder) => prevOrder ? {...prevOrder, status: data.status} : prevOrder)
-          }
-        }catch{
-          
-        }
-      }
-        fetchLocation()
-        const interval = setInterval(fetchLocation, 10000)
-        return () => clearInterval(interval)
-      },[id, order?.status])
-
+// Fetch order details
+useEffect(() => {
     const fetchOrder = async () => {
-      if (!id) {
-        setLoading(false);
-        return;
-      }
+        if (!id) {
+            setLoading(false);
+            return;
+        }
 
-      try {
-        console.log("📦 Fetching order:", id);
+        try {
+            console.log("Fetching order:", id);
 
-        const { data } = await api.get(`/orders/${id}`);
+            const { data } = await api.get(`/orders/${id}`);
 
-        console.log("✅ Order response:", data);
+            console.log("Order response:", data);
 
-        setOrder(data.order);
-      } catch (error: any) {
-        console.error(" Error fetching order:", error);
-
-        setOrder(null);
-      } finally {
-        setLoading(false);
-      }
+            setOrder(data.order);
+        } catch (error) {
+            console.error("Error fetching order:", error);
+            navigate("/orders");
+        } finally {
+            setLoading(false);
+        }
     };
 
     fetchOrder();
-  }, [id]);
+}, [id, navigate]);
+
+// Fetch live delivery partner location every 10 seconds
+useEffect(() => {
+    if (
+        !order ||
+        ["delivered", "cancelled"].includes(order.status.toLowerCase())
+    ) {
+        return;
+    }
+
+    const fetchLocation = async () => {
+        try {
+            const { data } = await api.get(`/orders/${id}/location`);
+
+            if (data.liveLocation?.lat != null && data.liveLocation?.lng != null) {
+                setLiveLocation({
+                    lat: data.liveLocation.lat,
+                    lng: data.liveLocation.lng,
+                });
+            }
+
+            // Update order status if it has changed
+            if (data.status && data.status !== order.status) {
+                setOrder((prevOrder) =>
+                    prevOrder
+                        ? { ...prevOrder, status: data.status }
+                        : prevOrder
+                );
+            }
+        } catch (error) {
+            console.error("Error fetching live location:", error);
+        }
+    };
+
+    fetchLocation();
+
+    const interval = setInterval(fetchLocation, 10000);
+
+    return () => clearInterval(interval);
+}, [id, order?.status]);
 
   if (loading) {
     return <Loading />;

@@ -1,11 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PackageIcon, NavigationIcon } from "lucide-react";
 import OtpModal from "../../components/Delivery/OtpModal";
 import CancelModal from "../../components/Delivery/CancelModal";
 import DeliveryOrderCard from "../../components/Delivery/DeliveryOrderCard";
 import Loading from "../../components/Loading";
 import type { Order } from "../../types";
-import { dummyDashboardOrdersData } from "../../assets/assets";
+import axios from "axios";
+import { toast } from "react-hot-toast/headless";
+
+const API_URL = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+
+const getAuthHeaders = () => ({
+    headers: {
+        Authorization: `Bearer ${localStorage.getItem("delivery_token")}`
+    }
+})
 
 export default function DeliveryDashboard() {
 
@@ -22,39 +31,105 @@ export default function DeliveryDashboard() {
     // Cancel modal
     const [cancelModal, setCancelModal] = useState<string | null>(null);
     const [cancelReason, setCancelReason] = useState("");
-
+    const watchIdRef = useRef<number | null>(null)
+ 
     const fetchOrders = async () => {
         setLoading(true);
-        setOrders(dummyDashboardOrdersData as any);
-        setLoading(false);
+        try {
+            const { data } = await axios.get(`${API_URL}/delivery/my-deliveries?status=${tab}`, getAuthHeaders());
+            setOrders(data.orders);
+        } catch (error : any) {
+            toast.error(error?.response?.data?.message || "Failed to fetch orders");
+        } finally {
+            setLoading(false);
+        }
     };
 
-    useEffect(() => {
+     useEffect(() => {
         fetchOrders();
     }, [tab]);
 
+    //send location to server every 10 seconds if tracking is enabled
+    useEffect(() => {
+        const activeOrders = orders.filter((o) => ["assigned", "packed", "in_transit"].includes(o.status));
+        if (activeOrders.length === 0 || !tracking) {
+            if (watchIdRef.current !== null) {
+                navigator.geolocation.clearWatch(watchIdRef.current);
+                watchIdRef.current = null;
+            }
+            return;
+        }
+        const sendLocation = async (pos: GeolocationPosition) => {
+            const { latitude : lat, longitude : lng } = pos.coords;
+            activeOrders.forEach( (order) => {
+                axios.put(`${API_URL}/delivery/update-location/${order.id}`, { lat, lng }, getAuthHeaders())
+                .catch((error) => {
+                    console.error("Failed to send location for order", order.id, error);
+                });
+            });
+        }
+        watchIdRef.current = navigator.geolocation.watchPosition(sendLocation, () => {}, {
+            enableHighAccuracy: true,
+            maximumAge: 10000,
+        });
+
+        //Also send on intervals for more consistent updates
+        const intervalId = setInterval(() => {
+            navigator.geolocation.getCurrentPosition(sendLocation,
+                () => {},{enableHighAccuracy: true})}
+                , 10000);
+
+        return () => {
+            if (watchIdRef.current !== null) {
+                navigator.geolocation.clearWatch(watchIdRef.current);
+                watchIdRef.current = null;
+            }
+            clearInterval(intervalId);
+        }
+    }, [orders,tracking])
+
+   
+
     const handleUpdateStatus = async (orderId: string, status: string) => {
-        console.log(orderId, status);
+        try {
+            await axios.put(`${API_URL}/delivery/mydeliveries/${orderId}`, { status }, getAuthHeaders());
+            toast.success("Order status updated");
+            fetchOrders();
+        }catch (error : any) {
+            toast.error(error?.response?.data?.message || "Failed to update order status");
+        }
     };
 
     const handleComplete = async () => {
         if (!otpModal || !otp) return;
         setSubmitting(true);
-        setTimeout(() => {
-            setSubmitting(false);
+        try {
+            await axios.put(`${API_URL}/delivery/my-deliveries/${otpModal}/complete}`, { otp }, getAuthHeaders());
+            toast.success("Order marked as completed");
             setOtpModal(null);
             setOtp("");
-        }, 1000);
+            fetchOrders();
+        } catch (error : any) {
+            toast.error(error?.response?.data?.message || "Failed to complete order");
+        } finally {
+            setSubmitting(false);
+        }
     };
 
     const handleCancel = async () => {
         if (!cancelModal) return;
         setSubmitting(true);
-        setTimeout(() => {
-            setSubmitting(false);
+        try {
+            await axios.put(`${API_URL}/delivery/my-deliveries/${cancelModal}/cancel}`, { reason: cancelReason }, getAuthHeaders());
+            toast.success("Order cancelled");
             setCancelModal(null);
             setCancelReason("");
-        }, 1000);
+            fetchOrders();
+        } catch (error : any) {
+            toast.error(error?.response?.data?.message || "Failed to cancel order");
+        } finally {
+            setSubmitting(false);
+        }
     }
 
     return (

@@ -9,12 +9,13 @@ import orderRouter from "./routes/orderRoutes.js";
 import addressRouter from "./routes/addressRoutes.js";
 import adminRouter from "./routes/adminRoutes.js";
 import deliveryPartnerRouter from "./routes/deliveryPartnerRoutes.js";
-
+import { stripeWebhookHandler } from "./controllers/webhooks.js";
 import { serve } from "inngest/express";
 import { inngest, functions } from "./inngest/index.js";
 
 const app = express();
 
+app.post("/api/stripe", express.raw({ type : 'application/json'}), stripeWebhookHandler);
 // Middleware
 app.use(
   cors({

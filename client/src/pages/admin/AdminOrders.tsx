@@ -26,14 +26,31 @@ export default function AdminOrders() {
         }
     };
 
-    const fetchPartners = async () => {
-        try{
-            const { data } = await api.get("/admin/delivery-partners")
-            setPartners(data.partners.filter((p: DeliveryPartner) => p.isActive))
-        } catch{
 
-        }
-    };
+const fetchPartners = async () => {
+    try {
+        const { data } = await api.get("/admin/delivery-partners");
+
+        console.log("Partners received:", data);
+
+        const activePartners = Array.isArray(data)
+            ? data.filter((p: DeliveryPartner) => p.isActive === true)
+            : Array.isArray(data.partners)
+                ? data.partners.filter((p: DeliveryPartner) => p.isActive === true)
+                : [];
+
+        setPartners(activePartners);
+
+    } catch (error: any) {
+        console.error("Fetch active partners error:", error);
+        toast.error(
+            error?.response?.data?.message ||
+            "Failed to fetch delivery partners"
+        );
+        setPartners([]);
+    }
+};
+
 
     useEffect(() => {
         fetchOrders();
